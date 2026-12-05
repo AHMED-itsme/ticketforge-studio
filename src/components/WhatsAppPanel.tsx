@@ -58,10 +58,11 @@ export const WhatsAppPanel: React.FC<WhatsAppPanelProps> = ({
   const [waError, setWaError] = useState<string | undefined>();
   const [qrImageBase64, setQrImageBase64] = useState<string | undefined>();
   const [connecting, setConnecting] = useState(false);
+  const [showWindow, setShowWindow] = useState(false);
 
   const [phoneCol, setPhoneCol] = useState<string>(() => guessPhoneColumn(dataset.headers));
   const [nameCol, setNameCol] = useState<string>(() => guessNameColumn(dataset.headers));
-  const [countryCode, setCountryCode] = useState<string>('1');
+  const [countryCode, setCountryCode] = useState<string>('212');
   const [format, setFormat] = useState<'pdf' | 'png'>('pdf');
   const [messageTemplate, setMessageTemplate] = useState<string>(
     'Hi {Full Name}, here is your event ticket! 🎟️✨'
@@ -117,12 +118,17 @@ export const WhatsAppPanel: React.FC<WhatsAppPanelProps> = ({
   const handleConnect = async () => {
     setConnecting(true);
     try {
-      const res = await fetch('/api/wa/connect', { method: 'POST' });
+      const res = await fetch('/api/wa/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showWindow }),
+      });
       const data = (await res.json()) as WaStatusResponse;
       setWaState(data.state);
       setWaError(data.error);
+      setQrImageBase64(data.qrImageBase64);
       if (data.state === 'qr_needed') {
-        onNotify('Scan the WhatsApp QR code in the Chrome window');
+        onNotify('Scan the WhatsApp QR code shown below');
       }
     } catch {
       setWaState('offline');
@@ -445,7 +451,7 @@ export const WhatsAppPanel: React.FC<WhatsAppPanelProps> = ({
               ) : (
                 <MessageCircle className="w-3.5 h-3.5" />
               )}
-              Open WhatsApp Web
+              Connect WhatsApp Web
             </button>
           ) : (
             <button
@@ -453,7 +459,7 @@ export const WhatsAppPanel: React.FC<WhatsAppPanelProps> = ({
               onClick={handleDisconnect}
               className="flex-1 py-2 px-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200 cursor-pointer disabled:opacity-40"
             >
-              Close Window
+              Disconnect
             </button>
           )}
           <button
@@ -465,6 +471,17 @@ export const WhatsAppPanel: React.FC<WhatsAppPanelProps> = ({
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        <label className="flex items-center justify-between text-[11px] text-zinc-400 cursor-pointer pt-1">
+          <span>Show Chrome window (off = fast background)</span>
+          <input
+            type="checkbox"
+            disabled={running || waState === 'ready'}
+            checked={showWindow}
+            onChange={(e) => setShowWindow(e.target.checked)}
+            className="accent-emerald-400 w-3.5 h-3.5"
+          />
+        </label>
       </div>
 
       {/* Number & Format Config */}
@@ -493,7 +510,7 @@ export const WhatsAppPanel: React.FC<WhatsAppPanelProps> = ({
                 value={countryCode}
                 onChange={(e) => setCountryCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 className="w-full bg-zinc-900 border border-white/15 rounded-lg px-2 py-1.5 text-xs font-mono text-zinc-100"
-                placeholder="1"
+                placeholder="212"
               />
             </div>
           </div>
@@ -502,9 +519,9 @@ export const WhatsAppPanel: React.FC<WhatsAppPanelProps> = ({
         <div className="flex items-center justify-between gap-2">
           <div className="flex gap-1">
             {[
-              { code: '1', label: '+1 US' },
-              { code: '44', label: '+44 UK' },
+              { code: '212', label: '+212 MA' },
               { code: '33', label: '+33 FR' },
+              { code: '1', label: '+1 US' },
             ].map((c) => (
               <button
                 key={c.code}
@@ -618,7 +635,7 @@ export const WhatsAppPanel: React.FC<WhatsAppPanelProps> = ({
             type="text"
             value={testPhone}
             onChange={(e) => setTestPhone(e.target.value)}
-            placeholder="+1 555 010 1001"
+            placeholder="06 12 34 56 78"
             className="flex-1 bg-zinc-900 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100"
           />
           <button

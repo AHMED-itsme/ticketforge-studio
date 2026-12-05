@@ -41,6 +41,7 @@ class WhatsAppManager {
   private launching = false;
   private lastError: string | undefined;
   private sendLock = false;
+  private currentHeadless = true;
 
   private ensureTempDir() {
     if (!fs.existsSync(TEMP_DIR)) {
@@ -48,14 +49,23 @@ class WhatsAppManager {
     }
   }
 
-  private async launchBrowser(): Promise<void> {
+  private async launchBrowser(showWindow = false): Promise<void> {
+    const wantHeadless = !showWindow;
     if (this.context && this.page && !this.page.isClosed()) {
-      await this.page.bringToFront().catch(() => {});
-      return;
+      if (this.currentHeadless === wantHeadless) {
+        if (!wantHeadless) {
+          if (!this.currentHeadless) {
+        await this.page.bringToFront().catch(() => {});
+      }
+        }
+        return;
+      }
+      await this.disconnect();
     }
 
     this.launching = true;
     this.lastError = undefined;
+    this.currentHeadless = wantHeadless;
 
     try {
       if (!fs.existsSync(SESSION_DIR)) {
@@ -63,13 +73,15 @@ class WhatsAppManager {
       }
 
       const launchOptions = {
-        headless: false,
+        headless: wantHeadless,
         viewport: { width: 1120, height: 760 },
+        userAgent:
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        locale: 'en-US',
         args: [
           '--disable-blink-features=AutomationControlled',
           '--no-sandbox',
-          '--window-position=80,60',
-          '--window-size=1120,760',
+          ...(wantHeadless ? ['--headless=new'] : ['--window-position=80,60', '--window-size=1120,760']),
         ],
       };
 
@@ -97,7 +109,9 @@ class WhatsAppManager {
         this.page = null;
       });
 
-      await this.page.bringToFront().catch(() => {});
+      if (!this.currentHeadless) {
+        await this.page.bringToFront().catch(() => {});
+      }
 
       const currentUrl = this.page.url();
       if (!currentUrl.startsWith('https://web.whatsapp.com')) {
@@ -114,9 +128,9 @@ class WhatsAppManager {
     }
   }
 
-  async connect(): Promise<WaStatus> {
-    await this.launchBrowser();
-    return this.getStatus();
+  async connect(showWindow = false): Promise<WaStatus> {
+    await this.launchBrowser(showWindow);
+    return this.getStatus(true);
   }
 
   async disconnect(): Promise<WaStatus> {

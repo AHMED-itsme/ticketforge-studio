@@ -83,7 +83,7 @@ On Windows, you can also double-click `start-studio.bat`.
 4. **Style & Align**: Drag/resize slots directly on the ticket and customize typography or QR colors in the **Style** tab.
 5. **Export**: Open the **Export** tab, pick **Printable Multi-Page PDF**, **ZIP of Individual PDFs**, or **ZIP of Individual PNGs**, and click **Export**.
 6. **Send via WhatsApp Web *(optional)***:
-   - Open **WA Send**, click **Open WhatsApp Web**, and scan the QR code shown inside the panel.
+   - Open **WA Send**, click **Connect WhatsApp Web**, and scan the QR code shown inside the panel (runs silently in the background without popping up a separate browser window unless you enable *Show Chrome window*).
    - Verify the **Phone Column**, **Default Country Code**, and **Message Caption**.
    - Test with your own number first using **Test With 1 Number First**, then click **Send Unsent PDFs**.
 

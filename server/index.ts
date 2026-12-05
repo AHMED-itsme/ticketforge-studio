@@ -25,9 +25,10 @@ app.get('/api/wa/status', async (req, res) => {
   }
 });
 
-app.post('/api/wa/connect', async (_req, res) => {
+app.post('/api/wa/connect', async (req, res) => {
   try {
-    const status = await whatsappManager.connect();
+    const showWindow = Boolean(req.body?.showWindow);
+    const status = await whatsappManager.connect(showWindow);
     res.json(status);
   } catch (err) {
     res.status(500).json({
